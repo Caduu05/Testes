@@ -1,0 +1,43 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+- task: NodeTool@0
+  inputs:
+    versionSpec: '20.x'
+  displayName: 'Instalar Node.js'
+
+- script: npm ci
+  displayName: 'Instalar dependências'
+
+- script: npx playwright install --with-deps
+  displayName: 'Instalar browsers Playwright'
+
+- script: npx playwright test
+  displayName: 'Executar testes Playwright'
+  continueOnError: true
+
+- task: PublishTestResults@2
+  inputs:
+    testResultsFormat: 'JUnit'
+    testResultsFiles: 'test-results/results.xml'
+    failTaskOnFailedTests: true
+  condition: succeededOrFailed()
+  displayName: 'Publicar resultado dos testes'
+
+- task: PublishPipelineArtifact@1
+  inputs:
+    targetPath: 'playwright-report'
+    artifact: 'playwright-report'
+  condition: succeededOrFailed()
+  displayName: 'Publicar relatório HTML'
+
+- task: PublishPipelineArtifact@1
+  inputs:
+    targetPath: 'test-results'
+    artifact: 'test-results'
+  condition: succeededOrFailed()
+  displayName: 'Publicar evidências'
